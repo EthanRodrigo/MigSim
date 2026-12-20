@@ -34,6 +34,21 @@ def precopy(mem_mib=8192, bw_mbps=1000, dirty_mibs=80, wss_frac=0.25,
     # if never converged, force a stop-and-copy
     return {"rounds": max_rounds, "converged": False}
 
+def postcopy(mem_mib=8192, bw_mbps=1000, device_mib=2):
+    pages = mem_mib * MIB / PAGE
+    bw = bw_mbps * 1e6 / 8
+
+    # TODO 1: downtime = time to send the device state (MiB -> bytes, then / bw)
+    downtime = device_mib * MIB / bw
+    # TODO 2: background = time to send every page once (pages -> bytes, then / bw)
+    background_ms = pages * PAGE / bw
+    # TODO 3: total = downtime + background
+    t = downtime + background_ms
+    # TODO 4: return a dict with rounds=0, total_s, downtime_ms, converged=True
+    return {"rounds": 0, "total_s": t , "downtime_ms": downtime * 1000, "converged": True}
+
+
 if __name__ == "__main__":
     print(precopy())
     print(precopy(dirty_mibs=150))
+    print(postcopy())
