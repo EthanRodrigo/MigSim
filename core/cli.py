@@ -1,5 +1,5 @@
 import argparse
-from migsim import Migration
+from .migsim import Migration
 
 def print_table(results, m):
     print(f"VM {m.mem_mib:.0f} MiB, link {m.bw_mbps:.0f} Mbit/s, "
