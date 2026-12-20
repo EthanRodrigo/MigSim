@@ -1,0 +1,20 @@
+# migsim
+
+A simulator that predicts downtime and total time for live VM migration,
+comparing precopy and postcopy.
+
+## Why
+[1–2 sentences: you're studying QEMU's migration code and wanted to see
+when precopy fails]
+The claude has 90%+ weekly usage and it's midnight of Sunday. I didn't want to waste the tokens. 
+
+## Usage
+    python migsim.py --mem 8192 --bw 1000 --dirty 150
+
+## How it works
+- Precopy: [explain rounds and the downtime-limit stop, in your words]
+- Postcopy: [explain switch-first, pages once]
+- Dirty pages: D(t) = W · (1 − e^(−rt/W)) [one line on what it means]
+
+## Key finding
+Still finding
