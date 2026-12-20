@@ -1,4 +1,5 @@
 import math
+import argparse
 
 PAGE = 4096 # page size is 4KiB in x86
 MIB = 1024 * 1024
@@ -31,24 +32,33 @@ def precopy(mem_mib=8192, bw_mbps=1000, dirty_mibs=80, wss_frac=0.25,
             return {"rounds": rnd, "total_s": t + downtime, "downtime_ms": downtime * 1000, "converged": True}
         to_send = dirtied  # otherwise do another round
 
+    downtime = to_send * PAGE / bw
     # if never converged, force a stop-and-copy
-    return {"rounds": max_rounds, "converged": False}
+    return {"rounds": max_rounds, "total_s": t + downtime, "downtime_ms": downtime * 1000, "converged": False}
 
 def postcopy(mem_mib=8192, bw_mbps=1000, device_mib=2):
     pages = mem_mib * MIB / PAGE
     bw = bw_mbps * 1e6 / 8
 
-    # TODO 1: downtime = time to send the device state (MiB -> bytes, then / bw)
-    downtime = device_mib * MIB / bw
-    # TODO 2: background = time to send every page once (pages -> bytes, then / bw)
-    background_ms = pages * PAGE / bw
-    # TODO 3: total = downtime + background
-    t = downtime + background_ms
-    # TODO 4: return a dict with rounds=0, total_s, downtime_ms, converged=True
-    return {"rounds": 0, "total_s": t , "downtime_ms": downtime * 1000, "converged": True}
+    downtime = device_mib * MIB / bw    # only the device state in postcopy
+    background_ms = pages * PAGE / bw   # time to send other pages
+    return {"rounds": 0, "total_s": downtime + background_ms , "downtime_ms": downtime * 1000, "converged": True}
 
+def compare(mem_mib=8192, bw_mbps=1000, dirty_mibs=80):
+    pre = precopy(mem_mib=mem_mib, bw_mbps=bw_mbps, dirty_mibs=dirty_mibs)
+    post = postcopy(mem_mib=mem_mib, bw_mbps=bw_mbps)
+
+    print(f"VM {mem_mib:.0f} MiB, link {bw_mbps:.0f} Mbit/s, dirty rate {dirty_mibs:.0f} MiB/s\n")
+    print(f"{'strategy':<10}{'total s':>10}{'downtime ms':>14}{'rounds':>8}{'converged':>11}")
+    print("-" * 53)
+    for name, r in [("precopy", pre), ("postcopy", post)]:
+        print(f"{name:<10}{r['total_s']:>10.1f}{r['downtime_ms']:>14.0f}"
+              f"{r['rounds']:>8}{str(r['converged']):>11}")
 
 if __name__ == "__main__":
-    print(precopy())
-    print(precopy(dirty_mibs=150))
-    print(postcopy())
+    p = argparse.ArgumentParser(description="Live VM migration simulator")
+    p.add_argument("--mem", type=float, default=8192, help="guest RAM, MiB")
+    p.add_argument("--bw", type=int, default=1000, help="bandwidth in Mbit/s")
+    p.add_argument("--dirty", type=int, default=80, help="dirty rate in MiB/s")
+    args = p.parse_args()
+    compare(args.mem, args.bw, args.dirty) 
